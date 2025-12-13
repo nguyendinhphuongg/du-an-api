@@ -1,131 +1,41 @@
-// server.js
 const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+const path = require('path');
+require('dotenv').config();
+
 const app = express();
-const PORT = 3000;
 
 // Middleware
+app.use(cors());
 app.use(express.json());
 
-// Database giả (in-memory)
-let products = [
-  { id: 1, name: 'Laptop', price: 15000000, stock: 10 },
-  { id: 2, name: 'Phone', price: 8000000, stock: 25 },
-  { id: 3, name: 'Tablet', price: 6000000, stock: 15 }
-];
+// Serve static files từ thư mục public
+app.use(express.static(path.join(__dirname, 'public')));
 
-// GET - Lấy tất cả sản phẩm
-app.get('/api/products', (req, res) => {
-  res.json({
-    success: true,
-    data: products
-  });
+// Kết nối MongoDB
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/duanapi')
+.then(() => console.log('✅ Kết nối MongoDB thành công!'))
+.catch(err => console.error('❌ Lỗi kết nối MongoDB:', err));
+
+// API Routes
+app.use('/api/auth', require('./routes/auth'));
+
+// Route test API
+app.get('/api', (req, res) => {
+  res.json({ message: '🚀 API đang chạy!' });
 });
 
-// GET - Lấy sản phẩm theo ID
-app.get('/api/products/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const product = products.find(p => p.id === id);
-  
-  if (!product) {
-    return res.status(404).json({
-      success: false,
-      message: 'Không tìm thấy sản phẩm'
-    });
-  }
-  
-  res.json({
-    success: true,
-    data: product
-  });
-});
-
-// POST - Thêm sản phẩm mới
-app.post('/api/products', (req, res) => {
-  const { name, price, stock } = req.body;
-  
-  if (!name || !price) {
-    return res.status(400).json({
-      success: false,
-      message: 'Thiếu thông tin sản phẩm'
-    });
-  }
-  
-  const newProduct = {
-    id: products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1,
-    name,
-    price,
-    stock: stock || 0
-  };
-  
-  products.push(newProduct);
-  
-  res.status(201).json({
-    success: true,
-    data: newProduct
-  });
-});
-
-// PUT - Cập nhật sản phẩm
-app.put('/api/products/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const index = products.findIndex(p => p.id === id);
-  
-  if (index === -1) {
-    return res.status(404).json({
-      success: false,
-      message: 'Không tìm thấy sản phẩm'
-    });
-  }
-  
-  const { name, price, stock } = req.body;
-  products[index] = {
-    ...products[index],
-    name: name || products[index].name,
-    price: price || products[index].price,
-    stock: stock !== undefined ? stock : products[index].stock
-  };
-  
-  res.json({
-    success: true,
-    data: products[index]
-  });
-});
-
-// DELETE - Xóa sản phẩm
-app.delete('/api/products/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const index = products.findIndex(p => p.id === id);
-  
-  if (index === -1) {
-    return res.status(404).json({
-      success: false,
-      message: 'Không tìm thấy sản phẩm'
-    });
-  }
-  
-  products.splice(index, 1);
-  
-  res.json({
-    success: true,
-    message: 'Đã xóa sản phẩm thành công'
-  });
-});
-
-// Route mặc định
+// Route mặc định - serve file HTML
 app.get('/', (req, res) => {
-  res.json({
-    message: 'API đang hoạt động',
-    endpoints: {
-      'GET /api/products': 'Lấy tất cả sản phẩm',
-      'GET /api/products/:id': 'Lấy sản phẩm theo ID',
-      'POST /api/products': 'Thêm sản phẩm mới',
-      'PUT /api/products/:id': 'Cập nhật sản phẩm',
-      'DELETE /api/products/:id': 'Xóa sản phẩm'
-    }
-  });
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Start server
+
+
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Server đang chạy tại http://localhost:${PORT}`);
+  console.log(`🎉 Server đang chạy trên port ${PORT}`);
+  console.log(`📱 Giao diện: http://localhost:${PORT}`);
+  console.log(`🔧 API Test: http://localhost:${PORT}/api`);
 });
